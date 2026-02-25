@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TSPSA — Simulated Annealing for TSP</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>TSPSA</h1>
+    <p class="subtitle">Simulated Annealing with Adaptive Cooling Schedules for the Travelling Salesman Problem</p>
+  </header>
+
+  <main>
+    <section class="controls">
+      <div class="control-group">
+        <h3>Data Source</h3>
+        <select id="dataFile" size="10"></select>
+      </div>
+
+      <div class="control-group">
+        <h3>Cooling Schedule</h3>
+        <label><input type="checkbox" name="cs" value="linear"> Linear</label>
+        <label><input type="checkbox" name="cs" value="exponential"> Exponential</label>
+        <label><input type="checkbox" name="cs" value="adaptive-step"> Adaptive Step</label>
+        <label><input type="checkbox" name="cs" value="adaptive-probability"> Adaptive Probability</label>
+      </div>
+
+      <div class="control-group">
+        <h3>Mutation Mode</h3>
+        <label><input type="checkbox" name="mm" value="0"> Swap</label>
+        <label><input type="checkbox" name="mm" value="1"> Reverse</label>
+        <label><input type="checkbox" name="mm" value="2"> Chain Swap</label>
+        <label><input type="checkbox" name="mm" value="3"> Chain Reverse</label>
+      </div>
+
+      <button id="runBtn">Run</button>
+      <div id="status" class="status"></div>
+    </section>
+
+    <details class="params-panel">
+      <summary>Parameters <button id="resetParamsBtn" class="reset-btn">Reset to defaults</button></summary>
+      <div class="params-grid">
+
+        <div class="params-group">
+          <h4>General</h4>
+          <label>Initial temperature
+            <input type="number" id="p-maxTemp" value="100000" min="1" step="10000">
+          </label>
+          <p class="param-hint">Starting temperature for all schedules. Higher = more random exploration early on.</p>
+          <label>Max iterations
+            <input type="number" id="p-maxIter" value="10000000" min="1000" step="1000000">
+          </label>
+          <p class="param-hint">Hard cap on total SA steps. More = better solutions but longer run time.</p>
+          <label>Stagnation limit
+            <input type="number" id="p-maxStagnant" value="50000" min="100" step="5000">
+          </label>
+          <p class="param-hint">Quit early after N consecutive steps with no improvement.</p>
+        </div>
+
+        <div class="params-group">
+          <h4>Exponential</h4>
+          <label>Cooling rate
+            <input type="number" id="p-expRate" value="0.99" min="0.8" max="0.9999" step="0.001">
+          </label>
+          <p class="param-hint">T ×= rate each step. Closer to 1 = slower cooling, more exploration. Also used by Adaptive Probability's exponential branch.</p>
+        </div>
+
+        <div class="params-group">
+          <h4>Adaptive Step</h4>
+          <label>Coefficient
+            <input type="number" id="p-adaptStepCoef" value="0.29" min="0.01" max="2" step="0.01">
+          </label>
+          <p class="param-hint">Controls how fast temperature drops as good mutations accumulate. Higher = faster drop.<br>T = MAX − MAX × coef × ln(1 + goodMutations)</p>
+        </div>
+
+        <div class="params-group">
+          <h4>Adaptive Probability</h4>
+          <label>Initial P(linear)
+            <input type="number" id="p-adaptProbInit" value="0.5" min="0.1" max="0.9" step="0.05">
+          </label>
+          <p class="param-hint">Starting probability of choosing linear over exponential cooling each step.</p>
+          <label>Adjustment delta
+            <input type="number" id="p-adaptProbDelta" value="0.01" min="0.001" max="0.1" step="0.001">
+          </label>
+          <p class="param-hint">How much the probability shifts toward whichever schedule last accepted a mutation.</p>
+          <label>Min probability
+            <input type="number" id="p-adaptProbMin" value="0.1" min="0.01" max="0.49" step="0.05">
+          </label>
+          <p class="param-hint">Floor — prevents the schedule from locking fully onto exponential cooling.</p>
+          <label>Max probability
+            <input type="number" id="p-adaptProbMax" value="0.9" min="0.51" max="0.99" step="0.05">
+          </label>
+          <p class="param-hint">Ceiling — prevents the schedule from locking fully onto linear cooling.</p>
+        </div>
+
+      </div>
+    </details>
+
+    <section class="results" id="resultsSection" hidden>
+      <div class="viz-row">
+        <div class="viz-panel">
+          <h3>Tour Visualization</h3>
+          <canvas id="tourCanvas" width="500" height="500"></canvas>
+        </div>
+        <div class="viz-panel">
+          <h3>Fitness Over Iterations</h3>
+          <canvas id="fitnessCanvas" width="500" height="500"></canvas>
+        </div>
+      </div>
+
+      <div id="resultCards"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Originally: UKZN Computer Science Honours Project 2011 — Joshua Woolf</p>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

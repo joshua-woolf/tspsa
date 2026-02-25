@@ -1,0 +1,2 @@
+# Node modules (reinstalled inside the image)
+node_modules/
