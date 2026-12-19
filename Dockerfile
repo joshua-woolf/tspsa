@@ -1,10 +1,10 @@
-FROM oven/bun:1
+FROM oven/bun:1.5.0
 
 WORKDIR /app
 
 # Install dependencies (devDependencies skipped — Bun transpiles TypeScript natively)
-COPY package.json ./
-RUN bun install --production
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile --production
 
 # Copy application source
 COPY tsconfig.json ./
