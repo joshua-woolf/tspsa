@@ -16,11 +16,10 @@ export class AdaptiveProbabilitySA extends SA {
 
   constructor(
     locations:    number[][],
-    distances:    Float64Array,
     mutationMode: MutationMode,
     params:       AlgorithmParams,
   ) {
-    super(locations, distances, mutationMode, params);
+    super(locations, mutationMode, params);
     this.probability = params.adaptiveProbInitial;
   }
 

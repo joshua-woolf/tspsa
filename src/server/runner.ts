@@ -18,7 +18,6 @@ import type { SA } from "./sa";
 
 type SAConstructor = new (
   locations:    number[][],
-  distances:    Float64Array,
   mutationMode: MutationMode,
   params:       AlgorithmParams,
 ) => SA;
@@ -39,10 +38,11 @@ export function runSingle(
   mutationMode: MutationMode,
   params:       AlgorithmParams,
   onProgress?:  (entry: LogEntry) => void,
+  sampled = false,
 ): RunResult {
   const data    = parseTSPFile(fileContent);
   const SAClass = SA_BY_SCHEDULE[schedule];
-  const result  = new SAClass(data.locations, data.distances, mutationMode, params).run(onProgress);
+  const result  = new SAClass(data.locations, mutationMode, params).run(onProgress, sampled);
 
   return {
     algorithm:    coolingScheduleLabel(schedule),

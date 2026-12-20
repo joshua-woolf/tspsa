@@ -10,6 +10,7 @@
     "build": "bunx --bun vite build",
     "start": "bun run build && bun src/server.ts",
     "typecheck": "tsc --noEmit",
+    "bench": "bun benchmarks/solver.ts",
     "test": "bun test ./tests/unit",
     "check": "bun run typecheck && bun run test && bun run build",
     "test:e2e": "bun run build && playwright test"

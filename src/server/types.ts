@@ -16,10 +16,8 @@ export const CoolingSchedule = {
 
 export type CoolingSchedule = (typeof CoolingSchedule)[keyof typeof CoolingSchedule];
 
-// Sentinel used when a mutation index slot is not applicable
-export const VOID = -1;
-
 export const LOG_INTERVAL = 10;
+export const PROGRESS_INTERVAL = 10_000;
 
 // ── Configurable algorithm parameters ─────────────────────────────────────────
 

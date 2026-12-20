@@ -45,6 +45,14 @@ bun run test:e2e
 
 The first command type-checks the project, runs the Bun unit tests and builds the client. The second runs Playwright against a production build with the real solver on port 4173. It uses installed Google Chrome by default. To use Playwright's Chromium instead, run `bunx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium bun run test:e2e`.
 
+## Solver performance
+
+Run `bun run bench` to benchmark four schedule and mutation pairs on datasets ranging from 100 to 7,397 cities. Pass dataset names without extensions to narrow the run, for example `bun run bench pcb442 vm1748`.
+
+Each case uses a fixed seed and 100,000 iterations. The benchmark reports the median of three runs after a warmup, plus the final distance and a tour hash for comparing revisions. Timing includes parsing, initialization, solving and full logging. File reads, HTTP, worker startup and rendering are excluded.
+
+The solver stores city coordinates and scores the edges at the boundaries of a proposed swap or reversal. It checks near ties with full tour sums to preserve the original floating-point acceptance decisions. Accepted segment moves still take time proportional to the segment length. The solver recomputes the full distance for the final result.
+
 ## Source and API
 
 - `src/client/` contains the React app, charts and streaming client. The local shadcn/ui components live under `components/ui/`.
@@ -53,4 +61,4 @@ The first command type-checks the project, runs the Bun unit tests and builds th
 - `src/server/worker.ts` calls the solver in `src/server/runner.ts`. Disconnecting the stream stops the worker.
 - `data/` contains the benchmark files.
 
-The run endpoint accepts a JSON body with `dataFile`, `coolingSchedule`, `mutationMode` and optional parameter overrides in `params`. It sends server-sent events named `progress`, `result` or `error`. The result includes the initial tour distance, every tenth iteration and the last iteration in its log. The chart requests `/api/run?sampled=1` to limit the returned log to 2,000 points while keeping both endpoints.
+The run endpoint accepts a JSON body with `dataFile`, `coolingSchedule`, `mutationMode` and optional parameter overrides in `params`. It sends server-sent events named `progress`, `result` or `error`. The result includes the initial tour distance, every tenth iteration and the last iteration in its log. The chart requests `/api/run?sampled=1` to keep at most 2,000 points in memory. The solver doubles the sampling interval as needed, preserves both endpoints and sends progress every 10,000 iterations regardless of sampling.
