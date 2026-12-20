@@ -21,7 +21,6 @@ function App() {
   const [files, setFiles] = useState<string[]>([]);
   const [settings, setSettings] = useState(defaults);
   const [results, setResults] = useState<RunResult[]>([]);
-  const [selected, setSelected] = useState(0);
   const [example, setExample] = useState(true);
   const [progress, setProgress] = useState("");
   const [errors, setErrors] = useState<string[]>([]);
@@ -35,10 +34,8 @@ function App() {
     setStopped(false);
     setErrors([]);
     setResults([]);
-    setSelected(0);
     const jobs = schedules.flatMap(coolingSchedule => mutations.map(mutationMode =>
       ({ dataFile, coolingSchedule, mutationMode, params })));
-    let completed = 0;
     for (const [i, job] of jobs.entries()) {
       const name = `${coolingScheduleLabel(job.coolingSchedule)} + ${mutationModeLabel(job.mutationMode)}`;
       const status = `Running ${i + 1}/${jobs.length} · ${name}`;
@@ -48,7 +45,6 @@ function App() {
           setProgress(`${status} · ${count(entry.iteration)} iterations · ${distance(entry.fitness)} fitness`);
         });
         setResults(previous => [...previous, result]);
-        setSelected(completed++);
       } catch (error) {
         if (controller.signal.aborted) {
           setStopped(true);
@@ -92,7 +88,7 @@ function App() {
             {errors.map(message => <p key={message}>{message}</p>)}
             {!files.length && <button className="mt-2 underline" onClick={() => location.reload()}>Retry</button>}
           </div>}
-          {results.length > 0 && <Results results={results} selected={selected} select={setSelected} example={example} />}
+          {results.length > 0 && <Results results={results} example={example} />}
         </div>
       </main>
     </>

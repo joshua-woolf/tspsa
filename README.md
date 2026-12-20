@@ -17,6 +17,8 @@ Open [127.0.0.1:3000](http://127.0.0.1:3000). Vite provides hot reload and proxi
 
 On page load, the app runs a 100-city example using `kroA100.tsp`, exponential cooling and chain reversal. Each run starts with a random tour. To compare strategies, select a dataset, check one or more cooling schedules and mutation modes, then run the solver. It runs every selected combination in sequence. Stopping a batch keeps the results that have already finished.
 
+Each completed configuration gets a color shared by its tour, fitness and temperature curves. Check or uncheck rows to filter all plots, choose **Only** to isolate one result, or **Show all** to restore the comparison. Curves end at each run's final iteration. The hover readout interpolates between plotted samples and marks shorter runs as finished.
+
 Fitness is the Euclidean length of the closed tour in dataset coordinates. Lower is better. The solver uses this distance for all 83 datasets, including TSPLIB files that specify other distance conventions.
 
 ## Production

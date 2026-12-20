@@ -31,7 +31,7 @@ export function Header() {
               <p>Choose a dataset and select one or more cooling schedules and mutation modes. The solver starts each combination with a random tour, so repeating a run can give different results.</p>
               <p><b>Cooling</b> controls how often the solver accepts a longer route to explore alternatives. Linear cooling subtracts a fixed amount at each step. Exponential cooling multiplies by a rate. Adaptive Step adjusts to accepted changes. Adaptive Probability switches between linear and exponential cooling.</p>
               <p><b>Mutation</b> changes the route. Swap exchanges two cities and Reverse exchanges neighbours. Chain Swap trades two segments and Chain Reverse reverses a segment.</p>
-              <p><b>Fitness</b> is the total Euclidean distance in dataset coordinates, including the return trip. Lower is better. Compare final distances across runs and hover over the chart to inspect individual steps.</p>
+              <p><b>Fitness</b> is the total Euclidean distance in dataset coordinates, including the return trip. Lower is better. When comparing runs, toggle a row to hide or show its route and curves. Choose <b>Only</b> to isolate one run or <b>Show all</b> to restore the comparison. Hover over the chart to compare values at the same iteration.</p>
               <p className="text-xs text-muted-foreground">Joshua Woolf · UKZN Computer Science Honours Project, 2011</p>
             </div>
           </DialogContent>
