@@ -1,0 +1,83 @@
+@import "tailwindcss";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --background: #f5f7fb;
+  --foreground: #151d30;
+  --card: #ffffff;
+  --muted: #f0f3f8;
+  --muted-foreground: #607089;
+  --secondary-foreground: #354159;
+  --border: #dfe5ef;
+  --input: #c6cfdf;
+  --primary: #2859ee;
+  --primary-foreground: #ffffff;
+  --destructive: #bd233d;
+  --city: #1d4ed8;
+  --route: #4779fc;
+  --start: #f87136;
+  --dots: #d8e0ee;
+  --plot: #fbfcff;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0d121d;
+  --foreground: #edf1fc;
+  --card: #171e2c;
+  --muted: #242e42;
+  --muted-foreground: #a0aec5;
+  --secondary-foreground: #d8dfeb;
+  --border: #2c374c;
+  --input: #4d5e77;
+  --primary: #8dabff;
+  --primary-foreground: #101935;
+  --destructive: #ff8b95;
+  --city: #b1c7ff;
+  --route: #7296ff;
+  --start: #ff8651;
+  --dots: #263247;
+  --plot: #131b29;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", sans-serif;
+  --font-mono: "Geist Mono Variable", monospace;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--muted);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--primary);
+}
+
+@layer base {
+  * { @apply border-border; }
+  body { @apply bg-background font-sans text-foreground antialiased; }
+  button:not(:disabled) { cursor: pointer; }
+}
+
+@layer components {
+  .workspace { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-7 xl:px-10; }
+  .panel { @apply rounded-2xl border bg-card shadow-[0_2px_4px_rgba(16,34,68,0.025)]; }
+  .panel-title { @apply flex items-center gap-2.5 text-base font-semibold tracking-[-0.015em]; }
+  .panel-title svg { @apply size-[18px] text-primary; }
+  .plot-grid {
+    background-color: var(--plot);
+    background-image: radial-gradient(var(--dots) 0.9px, transparent 1px);
+    background-size: 16px 16px;
+    background-position: center;
+  }
+}

@@ -144,7 +144,8 @@ export abstract class SA {
       this.updateTemperature();
       this.iteration++;
 
-      if (this.iteration % LOG_INTERVAL === 0) {
+      const finished = this.iteration >= maxIterations || this.stagnant >= maxStagnant;
+      if (this.iteration % LOG_INTERVAL === 0 || finished) {
         const entry: LogEntry = {
           iteration:   this.iteration,
           time:        Math.round(performance.now() - startTime),
@@ -155,7 +156,7 @@ export abstract class SA {
         onProgress?.(entry);
       }
 
-      if (this.iteration >= maxIterations || this.stagnant >= maxStagnant) break;
+      if (finished) break;
     }
 
     return { log, tour: Array.from(this.tour), finalFitness: this.oldFitness, iterations: this.iteration };

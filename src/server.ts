@@ -1,128 +1,90 @@
 import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { runSingle } from "./server/runner";
-import { DEFAULT_PARAMS } from "./server/types";
-import type { AlgorithmParams, CoolingSchedule, MutationMode, LogEntry } from "./server/types";
+import { CoolingSchedule, DEFAULT_PARAMS, MutationMode, type RunEvent, type RunRequest } from "./server/types";
 
-const PORT = 3000;
+const PORT = Number(process.env.PORT ?? 3000);
 const DATA_DIR = resolve(import.meta.dir, "../data");
-const PUBLIC_DIR = resolve(import.meta.dir, "public");
+const DIST_DIR = resolve(import.meta.dir, "../dist");
 
-// Static file routes: URL path → filename in public/
-const STATIC: Record<string, string> = {
-  "/": "index.html",
-  "/index.html": "index.html",
-  "/style.css": "style.css",
-  "/app.js": "app.js",
-};
-
-const containsPathSeparator = (name: string) => name.includes("/") || name.includes("\\");
-
-async function listDataFiles(): Promise<string[]> {
+async function listDataFiles() {
   const entries = await readdir(DATA_DIR);
   return entries.filter((f) => f.endsWith(".tsp")).sort();
 }
 
-/**
- * Creates a Server-Sent Events response that streams data via a caller-supplied
- * function. The `send` callback can be called any number of times; the stream
- * is closed (and errors caught) automatically.
- */
-function sseResponse(
-  produce: (send: (event: string, data: unknown) => void) => void,
-): Response {
+// Keep CPU work off Bun's HTTP thread so the browser can receive progress
+// and disconnecting a client can stop its computation.
+function streamRun(job: RunRequest, content: string, sampled: boolean, signal: AbortSignal) {
+  const worker = new Worker(new URL("./server/worker.ts", import.meta.url));
   const encoder = new TextEncoder();
-  let closed = false;
+  let stopped = false;
+  function stop() {
+    if (stopped) return;
+    stopped = true;
+    signal.removeEventListener("abort", stop);
+    worker.terminate();
+  }
 
   const stream = new ReadableStream({
     start(controller) {
-      const send = (event: string, data: unknown) => {
-        if (closed) return;
-        try {
-          controller.enqueue(
-            encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
-          );
-        } catch {
-          closed = true;
+      function send({ event, data }: RunEvent) {
+        if (stopped) return;
+        controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`));
+        if (event !== "progress") {
+          controller.close();
+          stop();
         }
-      };
-
-      // Defer execution so the Response is returned before the algorithm blocks.
-      setTimeout(() => {
-        try {
-          produce(send);
-        } catch (err) {
-          send("error", { error: err instanceof Error ? err.message : "Unknown error" });
-        } finally {
-          if (!closed) {
-            closed = true;
-            try { controller.close(); } catch { /* already closed by client disconnect */ }
-          }
-        }
-      }, 0);
+      }
+      worker.onmessage = (e: MessageEvent<RunEvent>) => send(e.data);
+      worker.onerror = () => send({ event: "error", data: { error: "Solver worker failed" } });
+      if (signal.aborted) return stop();
+      signal.addEventListener("abort", stop, { once: true });
+      worker.postMessage({ ...job, content, sampled });
     },
+    cancel: stop,
   });
 
   return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      Connection: "keep-alive",
-    },
+    headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" },
   });
 }
 
 Bun.serve({
   port: PORT,
-  idleTimeout: 0, // disable timeout — algorithms can run for minutes
+  idleTimeout: 0,
   async fetch(req) {
-    const { pathname } = new URL(req.url);
-
-    // Static files
-    if (STATIC[pathname]) {
-      return new Response(Bun.file(join(PUBLIC_DIR, STATIC[pathname])));
-    }
-
-    // GET /api/files — list available TSP datasets
+    const { pathname, searchParams } = new URL(req.url);
     if (pathname === "/api/files" && req.method === "GET") {
       return Response.json(await listDataFiles());
     }
 
-    // POST /api/run — run one algorithm combination, streamed as SSE
     if (pathname === "/api/run" && req.method === "POST") {
-      const { dataFile, coolingSchedule, mutationMode, params: rawParams } = await req.json() as {
-        dataFile:        string;
-        coolingSchedule: CoolingSchedule;
-        mutationMode:    MutationMode;
-        params?:         Partial<AlgorithmParams>;
-      };
-      const params: AlgorithmParams = { ...DEFAULT_PARAMS, ...rawParams };
-
-      if (containsPathSeparator(dataFile)) {
+      const body = await req.json().catch(() => null) as Partial<RunRequest> | null;
+      const { dataFile, coolingSchedule, mutationMode } = body ?? {};
+      if (typeof dataFile !== "string" || /[\\/]/.test(dataFile) || !dataFile.endsWith(".tsp")) {
         return Response.json({ error: "Invalid file name" }, { status: 400 });
       }
-
-      const tspFile = Bun.file(join(DATA_DIR, dataFile));
-      if (!(await tspFile.exists())) {
+      const params = { ...DEFAULT_PARAMS, ...body?.params };
+      if (!coolingSchedule || !Object.values(CoolingSchedule).includes(coolingSchedule)
+        || mutationMode === undefined || !Object.values(MutationMode).includes(mutationMode)
+        || !Object.values(params).every(Number.isFinite)
+        || !Number.isSafeInteger(params.maxIterations) || params.maxIterations < 1
+        || !Number.isSafeInteger(params.maxStagnant) || params.maxStagnant < 1
+        || params.maxTemperature <= 0) {
+        return Response.json({ error: "Invalid solver settings" }, { status: 400 });
+      }
+      const file = Bun.file(join(DATA_DIR, dataFile));
+      if (!(await file.exists())) {
         return Response.json({ error: "File not found" }, { status: 404 });
       }
-
-      const content = await tspFile.text();
-      let lastProgressIteration = 0;
-
-      return sseResponse((send) => {
-        const result = runSingle(content, dataFile, coolingSchedule, mutationMode, params,
-          (entry: LogEntry) => {
-            if (entry.iteration - lastProgressIteration >= 10_000) {
-              send("progress", entry);
-              lastProgressIteration = entry.iteration;
-            }
-          },
-        );
-        send("result", result);
-      });
+      return streamRun({ dataFile, coolingSchedule, mutationMode, params },
+        await file.text(), searchParams.get("sampled") === "1", req.signal);
     }
 
+    const path = pathname === "/" ? "/index.html" : pathname;
+    if (path === "/index.html" || /^\/assets\/[\w.-]+$/.test(path)) {
+      const file = Bun.file(join(DIST_DIR, path));
+      if (await file.exists()) return new Response(file);
+    }
     return new Response("Not Found", { status: 404 });
   },
 });

@@ -61,6 +61,18 @@ export interface LogEntry {
   fitness:     number;
 }
 
+export interface RunRequest {
+  dataFile: string;
+  coolingSchedule: CoolingSchedule;
+  mutationMode: MutationMode;
+  params: AlgorithmParams;
+}
+
+export type RunEvent =
+  | { event: "progress"; data: LogEntry }
+  | { event: "result"; data: RunResult }
+  | { event: "error"; data: { error: string } };
+
 export interface RunResult {
   algorithm:    string;
   mutationMode: string;

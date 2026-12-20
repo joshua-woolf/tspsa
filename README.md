@@ -1,92 +1,54 @@
-# TSPSA — Modernized
+# TSPSA
 
-Simulated Annealing solver for the Travelling Salesman Problem, with a web interface.
-TypeScript + Bun rewrite of the original 2011 Java/Swing Honours Project (UKZN, Joshua Woolf).
+A simulated annealing solver for the Travelling Salesman Problem, based on Joshua Woolf's 2011 UKZN Computer Science Honours project.
 
-## Running with Docker
+The React 19 client uses TypeScript, shadcn/ui, Tailwind CSS 4 and Vite. Bun runs the HTTP API and a separate solver worker for each active run.
 
-**Build the image** (run from the `modernization/` directory):
+## Development
 
-```bash
-docker build -t tspsa .
-```
+Use Bun 1.5.0 from the repository root.
 
-**Run the container:**
-
-```bash
-docker run -p 3000:3000 tspsa
-```
-
-Then open [http://localhost:3000](http://localhost:3000) in your browser.
-
-**Stop the container:**
-
-```bash
-docker ps                        # find the container ID
-docker stop <container-id>
-```
-
-### Run in the background
-
-```bash
-docker run -d -p 3000:3000 --name tspsa tspsa
-docker stop tspsa
-```
-
-### Use a different port
-
-```bash
-docker run -p 8080:3000 tspsa   # app available at http://localhost:8080
-```
-
----
-
-## Running without Docker
-
-**Prerequisites:** [Bun](https://bun.sh) v1.0+
-
-Install dependencies and start the dev server (with live reload):
-
-```bash
-cd modernization
-bun install
+```sh
+bun install --frozen-lockfile
 bun run dev
 ```
 
-Or start without live reload:
+Open [127.0.0.1:3000](http://127.0.0.1:3000). Vite provides hot reload and proxies requests under `/api` to the Bun server on port 3001.
 
-```bash
+On page load, the app runs a 100-city example using `kroA100.tsp`, exponential cooling and chain reversal. Each run starts with a random tour. To compare strategies, select a dataset, check one or more cooling schedules and mutation modes, then run the solver. It runs every selected combination in sequence. Stopping a batch keeps the results that have already finished.
+
+Fitness is the Euclidean length of the closed tour in dataset coordinates. Lower is better. The solver uses this distance for all 83 datasets, including TSPLIB files that specify other distance conventions.
+
+## Production
+
+```sh
 bun run start
 ```
 
-The server listens on [http://localhost:3000](http://localhost:3000).
+This builds the client into `dist/` and serves it alongside the API on port 3000. Set `PORT` to change the port. To serve an existing build, run `bun src/server.ts`.
 
----
+Alternatively, run the multi-stage Docker build from the repository root.
 
-## Project structure
-
+```sh
+docker build -t tspsa .
+docker run --rm -p 3000:3000 tspsa
 ```
-modernization/
-├── README.md
-├── Dockerfile
-├── .dockerignore
-├── package.json
-├── tsconfig.json
-├── data/                        # 83 TSPLIB benchmark datasets (.tsp)
-└── src/
-    ├── server.ts                # Bun HTTP server + SSE streaming
-    ├── server/
-    │   ├── types.ts             # Shared types, enums, AlgorithmParams
-    │   ├── sa.ts                # Abstract SA base class
-    │   ├── linear-sa.ts         # Linear cooling schedule
-    │   ├── exponential-sa.ts
-    │   ├── adaptive-step-sa.ts
-    │   ├── adaptive-probability-sa.ts
-    │   ├── mutator.ts           # Swap / reverse mutation operations
-    │   ├── data-importer.ts     # TSPLIB file parser
-    │   └── runner.ts            # Orchestrates a single run
-    └── public/
-        ├── index.html
-        ├── style.css
-        └── app.js
+
+## Tests
+
+```sh
+bun run check
+bun run test:e2e
 ```
+
+The first command type-checks the project, runs the Bun unit tests and builds the client. The second runs Playwright against a production build with the real solver on port 4173. It uses installed Google Chrome by default. To use Playwright's Chromium instead, run `bunx playwright install chromium` and `PLAYWRIGHT_CHANNEL=chromium bun run test:e2e`.
+
+## Source and API
+
+- `src/client/` contains the React app, charts and streaming client. The local shadcn/ui components live under `components/ui/`.
+- `src/server.ts` serves static files and handles `GET /api/files` and `POST /api/run`.
+- `src/server/types.ts` defines the shared request, result, settings and event types.
+- `src/server/worker.ts` calls the solver in `src/server/runner.ts`. Disconnecting the stream stops the worker.
+- `data/` contains the benchmark files.
+
+The run endpoint accepts a JSON body with `dataFile`, `coolingSchedule`, `mutationMode` and optional parameter overrides in `params`. It sends server-sent events named `progress`, `result` or `error`. The result includes the initial tour distance, every tenth iteration and the last iteration in its log. The chart requests `/api/run?sampled=1` to limit the returned log to 2,000 points while keeping both endpoints.
